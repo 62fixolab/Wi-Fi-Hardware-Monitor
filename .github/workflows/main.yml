@@ -6,6 +6,9 @@ on:
     branches:
       - "master"
 
+permissions:
+  contents: write
+
 jobs:
   pre-release:
     name: "Pre Release"
@@ -23,3 +26,15 @@ jobs:
           automatic_release_tag: "latest"
           prerelease: true
           title: "Development Build"
+
+      - uses: "actions/checkout@v4"
+
+      - name: "Add sponsors"
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+        run: |
+          body="$(gh release view latest --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          if ! printf '%s' "$body" | grep -q 'banner-pocket-tools.png'; then
+            printf '%s\n\n%s\n' "$body" "$(cat .github/sponsors.md)" > notes.md
+            gh release edit latest --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          fi
